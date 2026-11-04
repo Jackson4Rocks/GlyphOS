@@ -37,6 +37,11 @@ Phases map 1:1 to the product plan; statuses updated only when verified.
 - [x] Wallpaper: shell bottom layer serves the configured image; glyphwm
       per-workspace wallpapers remain a phase-3 follow-up
 - [x] motion: token-driven hover/press transitions + flyout drop-in animation
+- [x] deterministic SVG asset pipeline: 24×24 icon set in white/black/accent,
+      brand marks, dot-matrix 5×7 specimen, contact sheet, grid wallpapers
+- [x] floating widget engine: dot clock + real CPU/memory/battery dot meters
+- [x] configurable panel edge (top/bottom) + live layout re-anchor pass
+- [x] safe nested test harness (headless / Xephyr / nested Wayland)
 - [ ] light theme photography pass (tokens exist; visual QA pending)
 
 ## Phase 5 — System interfaces

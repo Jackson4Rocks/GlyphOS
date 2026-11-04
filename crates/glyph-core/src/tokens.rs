@@ -46,13 +46,14 @@ pub struct Palette {
     pub glass_tint: Rgba,
 }
 
-/// AMOLED Black — absolute black, no ambient glow.
+/// AMOLED Black — absolute black, no ambient glow. Mid-grays are reserved
+/// for elevation and depth, never for the root canvas.
 pub fn amoled_black() -> Palette {
     Palette {
         bg_root: Rgba::hex("#000000"),
-        surface: Rgba::hex("#0A0A0A"),
-        surface_elevated: Rgba::hex("#111111"),
-        surface_raised: Rgba::hex("#161616"),
+        surface: Rgba::hex("#000000"),
+        surface_elevated: Rgba::hex("#121212"),
+        surface_raised: Rgba::hex("#1F1F1F"),
         ink: Rgba::hex("#FFFFFF"),
         ink_dim: Rgba::hex("#ADADAD"),
         separator: Rgba::hex("#FFFFFF").with_alpha(0.08),
@@ -137,7 +138,7 @@ impl Default for Tokens {
         Self {
             appearance: AppearanceMode::Dark,
             preset: None,
-            accent: Rgba::hex("#D71920"),
+            accent: Rgba::hex("#D71921"),
             glass: GlassLevel::Frosted,
             glass_opacity: 82,
             blur_quality: 70,
@@ -187,7 +188,11 @@ impl Rgba {
     pub fn contrast_text(self) -> Self {
         let [r, g, b, _] = self.0;
         let lum = 0.2126 * r as f32 + 0.7152 * g as f32 + 0.0722 * b as f32;
-        if lum > 140.0 { Self::hex("#101010") } else { Self::hex("#FFFFFF") }
+        if lum > 140.0 {
+            Self::hex("#101010")
+        } else {
+            Self::hex("#FFFFFF")
+        }
     }
 }
 
@@ -228,7 +233,9 @@ pub struct GlassMaterial {
 impl Tokens {
     /// The display font actually used, resolving the fallback chain.
     pub fn display_font_resolved(&self) -> String {
-        self.display_font.clone().unwrap_or_else(|| self.fallback_display_font.clone())
+        self.display_font
+            .clone()
+            .unwrap_or_else(|| self.fallback_display_font.clone())
     }
 
     /// Palette actually in effect (appearance mode + optional preset pin).
@@ -238,14 +245,22 @@ impl Tokens {
             Some(ThemePreset::AmoledBlack) => amoled_black(),
             Some(ThemePreset::CrystalWhite) => crystal_white(),
             None => {
-                if dark { amoled_black() } else { crystal_white() }
+                if dark {
+                    amoled_black()
+                } else {
+                    crystal_white()
+                }
             }
         }
     }
 
     /// (is_dark, resolved mode)
     pub fn effective_appearance(&self) -> (bool, AppearanceMode) {
-        let mode = if self.appearance == AppearanceMode::Auto { auto_daytime() } else { self.appearance };
+        let mode = if self.appearance == AppearanceMode::Auto {
+            auto_daytime()
+        } else {
+            self.appearance
+        };
         (mode == AppearanceMode::Dark, mode)
     }
 
@@ -254,7 +269,10 @@ impl Tokens {
         let p = self.palette();
         let opacity = self.glass_opacity as f32 / 100.0;
         let base = GlassMaterial {
-            blur_sigma: match self.glass { GlassLevel::Frosted => scale_blur(self.blur_quality), _ => 0 },
+            blur_sigma: match self.glass {
+                GlassLevel::Frosted => scale_blur(self.blur_quality),
+                _ => 0,
+            },
             tint_opacity: opacity,
             border: p.glass_border,
             tint: p.glass_tint,
@@ -262,7 +280,10 @@ impl Tokens {
         };
         match self.glass {
             GlassLevel::Frosted => base,
-            GlassLevel::Reduced => GlassMaterial { tint_opacity: 0.94, ..base },
+            GlassLevel::Reduced => GlassMaterial {
+                tint_opacity: 0.94,
+                ..base
+            },
             GlassLevel::Opaque => GlassMaterial {
                 // AMOLED cutout: fully solid, zero luminance leakage.
                 tint_opacity: 1.0,
@@ -292,7 +313,11 @@ fn auto_daytime() -> AppearanceMode {
     use chrono::{DateTime, Local, Timelike};
     let now: DateTime<Local> = Local::now();
     let h = now.hour();
-    if (7..20).contains(&h) { AppearanceMode::Light } else { AppearanceMode::Dark }
+    if (7..20).contains(&h) {
+        AppearanceMode::Light
+    } else {
+        AppearanceMode::Dark
+    }
 }
 
 // ---------------------------------------------------------------- css gen
@@ -309,9 +334,14 @@ pub fn stylesheet(tokens: &Tokens) -> String {
     let ink = p.ink.css();
     let ink_dim = p.ink_dim.css();
     let border_ink_dim = ink_dim.clone();
-    let card_tint = pop.tint.with_alpha((pop.tint_opacity * 0.55).clamp(0.05, 1.0)).css();
+    let card_tint = pop
+        .tint
+        .with_alpha((pop.tint_opacity * 0.55).clamp(0.05, 1.0))
+        .css();
     let sep = p.separator.css();
+    let meter_off = p.ink.with_alpha(0.16).css();
     let surface = p.surface.css();
+    let surface_elevated = p.surface_elevated.css();
     let surface_raised = p.surface_raised.css();
     let bg_root = p.bg_root.css();
     let shell_border = shell.border.css();
@@ -342,6 +372,7 @@ pub fn stylesheet(tokens: &Tokens) -> String {
 :root {{
     --bg-root: {bg_root};
     --surface: {surface};
+    --surface-elevated: {surface_elevated};
     --surface-raised: {surface_raised};
     --ink: {ink};
     --ink-dim: {ink_dim};
@@ -402,6 +433,7 @@ pub fn stylesheet(tokens: &Tokens) -> String {
 .mono {{ font-family: var(--mono-font); font-size: 13px; }}
 .dim {{ color: var(--ink-dim); }}
 .ink {{ color: var(--ink); }}
+.accent {{ color: {red}; }}
 .ndot {{ font-family: var(--display-font); font-weight: 600; letter-spacing: 2px; }}
 .ndot-xs {{ font-size: 11px; }}
 .ndot-sm {{ font-size: 13px; }}
@@ -441,12 +473,61 @@ pub fn stylesheet(tokens: &Tokens) -> String {
 
 /* ——— panel / dock geometry ——— */
 .panel {{ padding: 6px 12px; }}
+.panel.stateless {{ padding: 4px 10px; }}
+.panel-stat {{ padding: 2px 7px; }}
+.panel-stat:hover {{ background-color: rgba(128,128,128,0.14); }}
 .workspace-pill {{
     min-height: 22px; min-width: 22px; padding: 0 8px;
     border-radius: 11px; background: transparent; color: {ink_dim};
     font-family: var(--display-font);
 }}
 .workspace-pill.focused {{ background-color: {red_soft}; color: {ink}; box-shadow: 0 0 0 1px {red} inset; }}
+.panel-bottom {{ border-top: 1px solid {shell_border}; }}
+
+/* ——— floating desktop widgets (dot meters, sharp cards) ——— */
+.widget-layer {{ background: transparent; }}
+.widget-card {{
+    background-color: {pop_tint};
+    border: 1px solid {pop_border};
+    border-radius: 2px;
+    padding: 14px 16px;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.38);
+}}
+.widget-card:hover {{ border-color: {red_soft}; }}
+.widget-kicker {{
+    font-family: var(--mono-font);
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: {ink_dim};
+}}
+.widget-clock {{ font-size: 56px; letter-spacing: 3px; }}
+.widget-date {{ font-family: var(--mono-font); font-size: 11px; letter-spacing: 1px; color: {ink_dim}; }}
+.widget-readout {{ font-family: var(--mono-font); font-size: 11px; color: {ink}; }}
+.widget-rule {{ min-height: 1px; background-color: {sep}; margin: 4px 0; }}
+.dot-meter {{ spacing: 3px; }}
+.dot-meter-seg {{
+    min-width: 7px;
+    min-height: 7px;
+    border-radius: 1px;
+    background-color: {meter_off};
+}}
+.dot-meter-seg.on {{ background-color: {ink}; }}
+.dot-meter-seg.hot {{ background-color: {red}; }}
+.dot-meter-seg.dim {{ background-color: {sep}; }}
+
+/* ——— command / launcher dot-grid canvas ——— */
+.cmdbar-shell {{
+    background-color: transparent;
+    background-image: radial-gradient(circle, {sep} 1px, transparent 1px);
+    background-size: 10px 10px;
+    background-position: center;
+}}
+.cmdbar {{ border-radius: 6px; }}
+.list-row:selected {{
+    background-color: {red_soft};
+    box-shadow: 0 0 0 1px {red} inset;
+}}
+.list-row:selected .dim {{ color: {ink}; }}
 
 /* ——— generic widgets ——— */
 .pill {{
@@ -482,7 +563,9 @@ scrollbar slider {{ background-color: rgba(128,128,128,0.42); border-radius: 4px
 "#,
         bg_root = bg_root,
         surface = surface,
+        surface_elevated = surface_elevated,
         surface_raised = surface_raised,
+        meter_off = meter_off,
         ink = ink,
         ink_dim = ink_dim,
         sep = sep,
@@ -504,9 +587,12 @@ scrollbar slider {{ background-color: rgba(128,128,128,0.42); border-radius: 4px
 
 fn entry_shadow(tokens: &Tokens) -> f32 {
     let (dark, _) = tokens.effective_appearance();
-    if dark { 0.25 } else { 0.06 }
+    if dark {
+        0.25
+    } else {
+        0.06
+    }
 }
-
 
 #[cfg(test)]
 mod tests {
@@ -514,20 +600,33 @@ mod tests {
 
     #[test]
     fn amoled_and_crystal_render_distinct_palettes() {
-        let dark = Tokens { appearance: AppearanceMode::Dark, ..Default::default() };
-        let light = Tokens { appearance: AppearanceMode::Light, ..Default::default() };
+        let dark = Tokens {
+            appearance: AppearanceMode::Dark,
+            ..Default::default()
+        };
+        let light = Tokens {
+            appearance: AppearanceMode::Light,
+            ..Default::default()
+        };
         let d = stylesheet(&dark);
         let l = stylesheet(&light);
         assert!(d.contains("AMOLED BLACK"), "dark header missing");
         assert!(l.contains("CRYSTAL WHITE"), "light header missing");
         assert_eq!(d, stylesheet(&dark));
         // AMOLED: absolute black root.
-        assert!(d.contains("rgba(0,0,0,1.000)"), "background must be pure black: {}", {
-            let i = d.find("--bg-root").unwrap();
-            &d[i..i + 34]
-        });
+        assert!(
+            d.contains("rgba(0,0,0,1.000)"),
+            "background must be pure black: {}",
+            {
+                let i = d.find("--bg-root").unwrap();
+                &d[i..i + 34]
+            }
+        );
         // Crystal: near-white root, never pure #FFF glow.
-        assert!(l.contains("rgba(250,250,248,1.000)"), "crystal root missing");
+        assert!(
+            l.contains("rgba(250,250,248,1.000)"),
+            "crystal root missing"
+        );
     }
 
     #[test]
@@ -538,5 +637,31 @@ mod tests {
             ..Default::default()
         };
         assert!(stylesheet(&t).contains("CRYSTAL WHITE"));
+    }
+
+    #[test]
+    fn amoled_uses_exact_oled_depth_grays() {
+        let p = amoled_black();
+        assert_eq!(String::from(p.bg_root), "#000000");
+        assert_eq!(String::from(p.surface), "#000000");
+        assert_eq!(String::from(p.surface_elevated), "#121212");
+        assert_eq!(String::from(p.surface_raised), "#1F1F1F");
+        assert_eq!(String::from(p.ink), "#FFFFFF");
+    }
+
+    #[test]
+    fn stylesheet_ships_widget_and_launcher_primitives() {
+        let css = stylesheet(&Tokens::default());
+        for needle in [
+            ".widget-card",
+            ".dot-meter-seg.hot",
+            ".cmdbar-shell",
+            ".list-row:selected",
+            "--surface-elevated",
+        ] {
+            assert!(css.contains(needle), "missing {needle}");
+        }
+        // The accent remains the single saturated color.
+        assert!(css.contains("rgba(215,25,33"));
     }
 }

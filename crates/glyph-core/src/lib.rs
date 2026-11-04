@@ -5,7 +5,10 @@ pub mod ipc;
 pub mod tokens;
 
 /// Re-exports so callers can use `glyph_core::Config` directly.
-pub use config::{AppEntry, Config, DockPosition, DockSection};
+pub use config::{
+    AppEntry, Config, DockPosition, DockSection, PanelPosition, PanelSection, WidgetPosition,
+    WidgetsSection,
+};
 
 /// Library version as reported by Cargo.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

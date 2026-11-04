@@ -29,7 +29,9 @@ pub fn lookup(key: &str) -> Option<Window> {
 pub fn hide_overlays() {
     REG.with(|m| {
         for w in m.borrow().values() {
-            if w.is_visible() { w.hide(); }
+            if w.is_visible() {
+                w.hide();
+            }
         }
     });
 }
@@ -46,7 +48,12 @@ pub fn handle(st: &Arc<ShellState>, sig: ShellSignal) {
                     // Handled inline: opening always refreshes the flyout so
                     // its clock/media/notification data is never stale.
                     if let Some(w) = lookup("quick") {
-                        if w.is_visible() { w.hide(); } else { w.present(); crate::ui::quick::refresh(); }
+                        if w.is_visible() {
+                            w.hide();
+                        } else {
+                            w.present();
+                            crate::ui::quick::refresh();
+                        }
                         return;
                     }
                     ""
@@ -56,7 +63,11 @@ pub fn handle(st: &Arc<ShellState>, sig: ShellSignal) {
                 let show = |w: &Window| w.present();
                 match a {
                     ZAction::Toggle => {
-                        if w.is_visible() { w.hide() } else { show(&w) }
+                        if w.is_visible() {
+                            w.hide()
+                        } else {
+                            show(&w)
+                        }
                     }
                     ZAction::Show => show(&w),
                     ZAction::Hide => w.hide(),
@@ -70,8 +81,12 @@ pub fn handle(st: &Arc<ShellState>, sig: ShellSignal) {
             // Re-read glyphos.toml from disk: `glyphctl reload-theme` must
             // reflect external edits, not just in-memory toggles.
             let cfg = glyph_core::Config::load_or_default(&st.paths);
-            if let Ok(mut g) = st.config.write() { *g = cfg.clone(); }
+            if let Ok(mut g) = st.config.write() {
+                *g = cfg.clone();
+            }
             reload_theme(&cfg);
+            crate::ui::layout::apply(&cfg);
+            crate::ui::widgets::refresh(st);
         }
         ShellSignal::Workspace(i) => crate::compositor::switch_workspace(i),
         ShellSignal::Osd(kind, level, muted) => crate::ui::osd::show(kind, level, muted),
@@ -91,15 +106,25 @@ pub fn launch(exec: &str) {
         .filter(|t| !t.starts_with('%'))
         .collect::<Vec<_>>()
         .join(" ");
-    let _ = std::process::Command::new("sh").arg("-c").arg(cleaned).spawn();
+    let _ = std::process::Command::new("sh")
+        .arg("-c")
+        .arg(cleaned)
+        .spawn();
 }
 
 fn reload_theme(cfg: &glyph_core::Config) {
     let css = glyph_core::tokens::stylesheet(&cfg.theme);
-    eprintln!("glyph-shell: theme reloaded → {}", css.lines().next().unwrap_or(""));
+    eprintln!(
+        "glyph-shell: theme reloaded → {}",
+        css.lines().next().unwrap_or("")
+    );
     let provider = gtk::CssProvider::new();
     provider.load_from_string(&css);
     if let Some(d) = gtk::gdk::Display::default() {
-        gtk::style_context_add_provider_for_display(&d, &provider, gtk::STYLE_PROVIDER_PRIORITY_USER);
+        gtk::style_context_add_provider_for_display(
+            &d,
+            &provider,
+            gtk::STYLE_PROVIDER_PRIORITY_USER,
+        );
     }
 }

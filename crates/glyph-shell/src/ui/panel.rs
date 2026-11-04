@@ -10,71 +10,113 @@ use gtk4_layer_shell::{Edge, KeyboardMode, Layer};
 use std::sync::Arc;
 
 pub fn build(st: &Arc<ShellState>, app: &gtk::Application) {
-    let win = Window::builder().application(app).title("GlyphOS Panel").build();
+    let panel_cfg = st.config.read().unwrap().panel.clone();
+    let edge = if panel_cfg.position.is_bottom() {
+        Edge::Bottom
+    } else {
+        Edge::Top
+    };
+    let win = Window::builder()
+        .application(app)
+        .title("GlyphOS Panel")
+        .build();
     glass_layer(
         &win,
         Layer::Top,
         KeyboardMode::None,
-        &[Edge::Top, Edge::Left, Edge::Right],
-        &[],
+        &[edge, Edge::Left, Edge::Right],
+        &[(edge, panel_cfg.margin as i32)],
         0,
         "glyphos-panel",
     );
     win.add_css_class("glyph-root");
     win.add_css_class("glass");
     win.add_css_class("panel");
+    if panel_cfg.position.is_bottom() {
+        win.add_css_class("panel-bottom");
+    }
 
-    let root = Box::builder().orientation(Orientation::Horizontal).spacing(12).build();
-    root.set_height_request(38);
+    let root = Box::builder()
+        .orientation(Orientation::Horizontal)
+        .spacing(12)
+        .build();
+    // `.panel` contributes 12 px of vertical padding; the config height is the
+    // real bar height, so the content request excludes that padding.
+    root.set_height_request((panel_cfg.height as i32 - 12).max(24));
     win.set_child(Some(&root));
 
     // ——— left: app-grid mark + real workspace indicators ———
-    let left = Box::builder().orientation(Orientation::Horizontal).spacing(10).build();
+    let left = Box::builder()
+        .orientation(Orientation::Horizontal)
+        .spacing(10)
+        .build();
     left.append(&logo_button(st));
-    left.append(&vsep());
-    let row = Box::builder().orientation(Orientation::Horizontal).spacing(6).build();
-    left.append(&row);
-    crate::ui::panel_parts::workspaces_row(&row);
+    if panel_cfg.show_workspaces && !panel_cfg.compact {
+        left.append(&vsep());
+        let row = Box::builder()
+            .orientation(Orientation::Horizontal)
+            .spacing(6)
+            .build();
+        left.append(&row);
+        crate::ui::panel_parts::workspaces_row(&row);
+    }
     root.append(&left);
 
     // ——— center: the clock, clickable → Quick flyout ———
     // Two equal expanding spacers pin the button to the true center.
     // (Nested halign-Center inside hexpand doesn't center in this GTK combo.)
-    let clk_btn = Button::builder()
-        .css_classes(cls(&["pill", "ndot", "ndot-md", "ink"]))
-        .tooltip_text("Calendar · Media · Notifications")
+    let sp1 = Box::builder()
+        .orientation(Orientation::Horizontal)
+        .hexpand(true)
         .build();
-    let clock = gtk::Label::builder().css_classes(cls(&["ndot", "ndot-md", "ink"])).build();
-    clk_btn.set_child(Some(&clock));
-    let tx = st.tx.clone();
-    clk_btn.connect_clicked(move |_| {
-        tx.send(crate::state::ShellSignal::Window(
-            crate::state::Overlay::Quick,
-            crate::state::ZAction::Toggle,
-        )).ok();
-    });
-    let sp1 = Box::builder().orientation(Orientation::Horizontal).hexpand(true).build();
-    let sp2 = Box::builder().orientation(Orientation::Horizontal).hexpand(true).build();
+    let sp2 = Box::builder()
+        .orientation(Orientation::Horizontal)
+        .hexpand(true)
+        .build();
     root.append(&sp1);
-    root.append(&clk_btn);
+    if panel_cfg.show_clock {
+        let clk_btn = Button::builder()
+            .css_classes(cls(&["pill", "ndot", "ndot-md", "ink"]))
+            .tooltip_text("Calendar · Media · Notifications")
+            .build();
+        let clock = gtk::Label::builder()
+            .css_classes(cls(&["ndot", "ndot-md", "ink"]))
+            .build();
+        clk_btn.set_child(Some(&clock));
+        let tx = st.tx.clone();
+        clk_btn.connect_clicked(move |_| {
+            tx.send(crate::state::ShellSignal::Window(
+                crate::state::Overlay::Quick,
+                crate::state::ZAction::Toggle,
+            ))
+            .ok();
+        });
+        root.append(&clk_btn);
+
+        // Clock tick lives on the panel (1 s, Doto digits, 24h).
+        glib::timeout_add_local(std::time::Duration::from_millis(1000), move || {
+            use chrono::Local;
+            clock.set_text(&Local::now().format("%H:%M").to_string());
+            glib::ControlFlow::Continue
+        });
+    }
     root.append(&sp2);
 
     // ——— right: honest system indicators ———
-    let right = Box::builder().orientation(Orientation::Horizontal).spacing(8).build();
-    root.append(&right);
-    crate::ui::panel_parts::stats_cluster(&right, st);
-
-    // Clock tick lives on the panel (1 s, Doto digits, 24h).
-    glib::timeout_add_local(std::time::Duration::from_millis(1000), move || {
-        use chrono::Local;
-        clock.set_text(&Local::now().format("%H:%M").to_string());
-        glib::ControlFlow::Continue
-    });
+    if panel_cfg.show_stats {
+        let right = Box::builder()
+            .orientation(Orientation::Horizontal)
+            .spacing(8)
+            .build();
+        root.append(&right);
+        crate::ui::panel_parts::stats_cluster(&right, st);
+    }
 
     // This GTK/gtk4-layer-shell combo no longer maps creation-time windows
     // implicitly (verified 2026-10: old build failed identically); the panel
     // is always visible, so present immediately.
     win.present();
+    crate::ui::layout::track(crate::ui::layout::Surface::Panel, &win);
 }
 
 /// 2×2 app-grid mark on a button: rounded tiles, asymmetric fills, a single
@@ -113,7 +155,8 @@ fn logo_button(st: &Arc<ShellState>) -> gtk::Button {
         tx.send(crate::state::ShellSignal::Window(
             crate::state::Overlay::Command,
             crate::state::ZAction::Toggle,
-        )).ok();
+        ))
+        .ok();
     });
     btn
 }

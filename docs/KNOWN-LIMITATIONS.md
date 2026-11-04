@@ -27,5 +27,17 @@
 8. **Audio per-app mixing** shows global/endpoint state; per-stream UI
    arrives with the Sound settings page.
 9. The shell currently expects English locale strings; i18n comes later.
+10. **Widget data is real but Linux-specific.** CPU/memory/load read `/proc`;
+    a restricted container or non-Linux host shows unavailable values. There
+    is no fake fallback by design.
+11. **Panel composition switches** (`show_workspaces`, `show_clock`,
+    `show_stats`, `compact`) and dock geometry (`position`, `icon_size`,
+    `autohide`) require a shell restart. Panel edge/margin and widget
+    corner/size *do* reload live through `glyphctl reload-theme`.
+12. **Nested Wayland mode is experimental.** It depends on the host compositor
+    accepting a wlroots Wayland backend client. Headless and Xephyr modes are
+    the supported zero-risk paths.
+13. **Wallpaper changes** are applied on the next desktop-layer build, not on
+    theme reload; the desktop surface owns the picture for its lifetime.
 
 Verified on: Arch Linux · Hyprland 0.56 · Wayland · Intel iGPU.

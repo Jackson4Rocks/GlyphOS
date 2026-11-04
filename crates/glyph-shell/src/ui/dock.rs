@@ -9,13 +9,22 @@ use gtk4_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
 use std::sync::Arc;
 
 pub fn build(st: &Arc<ShellState>, app: &gtk::Application) {
-    let win = Window::builder().application(app).title("GlyphOS Dock").build();
+    let cfg = st.config.read().unwrap().clone();
+    let margin = if cfg.panel.position.is_bottom() {
+        cfg.panel.height as i32 + cfg.panel.margin as i32 + 10
+    } else {
+        10
+    };
+    let win = Window::builder()
+        .application(app)
+        .title("GlyphOS Dock")
+        .build();
     glass_layer(
         &win,
         Layer::Top,
         KeyboardMode::None,
         &[Edge::Bottom],
-        &[(Edge::Bottom, 10)],
+        &[(Edge::Bottom, margin)],
         0,
         "glyphos-dock",
     );
@@ -26,6 +35,7 @@ pub fn build(st: &Arc<ShellState>, app: &gtk::Application) {
     // This GTK/gtk4-layer-shell combo no longer maps creation-time windows
     // implicitly; dock is always visible, so present immediately.
     win.present();
+    crate::ui::layout::track(crate::ui::layout::Surface::Dock, &win);
     let cfg_icon = st.config.read().unwrap().dock.icon_size as i32;
     let dock = DockBox::builder()
         .orientation(Orientation::Horizontal)
@@ -49,16 +59,22 @@ pub fn build(st: &Arc<ShellState>, app: &gtk::Application) {
 fn dock_item(pin: &str, icon_size: i32) -> gtk::Button {
     let exec = resolve_exec(pin);
     let display = display_name(pin);
-    let initial = display.chars().next().map(|c| c.to_uppercase().to_string()).unwrap_or("?".into());
+    let initial = display
+        .chars()
+        .next()
+        .map(|c| c.to_uppercase().to_string())
+        .unwrap_or("?".into());
 
     let btn = gtk::Button::builder()
         .tooltip_text(&display)
         .css_classes(cls(&["dock-item"]))
         .build();
 
-    let inner = DockBox::builder().orientation(Orientation::Horizontal).build();
+    let inner = DockBox::builder()
+        .orientation(Orientation::Horizontal)
+        .build();
     let glyph = gtk::Label::builder()
-        .css_classes(cls(&["ndot","ndot-md","ink"]))
+        .css_classes(cls(&["ndot", "ndot-md", "ink"]))
         .label(initial)
         .build();
     glyph.set_width_request(icon_size);
@@ -77,14 +93,18 @@ fn dock_item(pin: &str, icon_size: i32) -> gtk::Button {
 
 fn display_name(pin: &str) -> String {
     let apps_list = desktop_lookup();
-    apps_list.iter().find(|a| a.name.to_lowercase() == pin.to_lowercase())
+    apps_list
+        .iter()
+        .find(|a| a.name.to_lowercase() == pin.to_lowercase())
         .map(|a| a.name.clone())
         .unwrap_or_else(|| pin.to_string())
 }
 
 fn resolve_exec(pin: &str) -> String {
     let apps_list = desktop_lookup();
-    apps_list.iter().find(|a| a.name.to_lowercase() == pin.to_lowercase())
+    apps_list
+        .iter()
+        .find(|a| a.name.to_lowercase() == pin.to_lowercase())
         .map(|a| a.exec.clone())
         .unwrap_or_else(|| pin.to_string())
 }

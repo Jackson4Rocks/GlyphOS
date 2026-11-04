@@ -4,10 +4,10 @@
 
 use crate::state::{Notif, ShellState};
 use crate::ui::widget_helpers::*;
-use gtk4_layer_shell::{Edge, KeyboardMode, Layer};
 use gtk::glib;
 use gtk::prelude::*;
 use gtk::Window;
+use gtk4_layer_shell::{Edge, KeyboardMode, Layer};
 use std::sync::Arc;
 
 struct Hold {
@@ -20,14 +20,20 @@ thread_local! {
 }
 
 pub fn build(st: &Arc<ShellState>, app: &gtk::Application) {
-    let win = Window::builder().application(app).title("Glyph Quick").build();
-    // Full-width strip below the panel; the flyout itself is centered inside.
+    let cfg = st.config.read().unwrap().clone();
+    let (bottom, margin) = crate::ui::layout::popover_anchor(&cfg, cfg.panel.height as i32 + 58);
+    let edge = if bottom { Edge::Bottom } else { Edge::Top };
+    let win = Window::builder()
+        .application(app)
+        .title("Glyph Quick")
+        .build();
+    // Full-width strip below (or above) the panel; the flyout centers inside.
     glass_layer(
         &win,
         Layer::Top,
         KeyboardMode::OnDemand,
-        &[Edge::Top, Edge::Left, Edge::Right],
-        &[(Edge::Top, 96)],
+        &[edge, Edge::Left, Edge::Right],
+        &[(edge, margin)],
         0,
         "glyphos-quick",
     );
@@ -42,9 +48,13 @@ pub fn build(st: &Arc<ShellState>, app: &gtk::Application) {
 
     render_into(&holder, st);
     HOLD.with(|h| {
-        *h.borrow_mut() = Some(Hold { holder: holder.clone(), st: Arc::clone(st) })
+        *h.borrow_mut() = Some(Hold {
+            holder: holder.clone(),
+            st: Arc::clone(st),
+        })
     });
     let wref = win.clone();
+    crate::ui::layout::track(crate::ui::layout::Surface::Quick, &win);
     crate::dispatch::register("quick", win);
 
     // A click that lands outside the flyout card (on the strip background)
@@ -54,9 +64,15 @@ pub fn build(st: &Arc<ShellState>, app: &gtk::Application) {
         let holder = holder;
         let wref = wref.clone();
         outside.connect_pressed(move |_, _, x, y| {
-            let picked = wref.pick(x, y, gtk::PickFlags::DEFAULT.union(gtk::PickFlags::NON_TARGETABLE));
+            let picked = wref.pick(
+                x,
+                y,
+                gtk::PickFlags::DEFAULT.union(gtk::PickFlags::NON_TARGETABLE),
+            );
             let inside = picked.map(|w| w.is_ancestor(&holder)).unwrap_or(false);
-            if !inside { crate::dispatch::hide_overlays(); }
+            if !inside {
+                crate::dispatch::hide_overlays();
+            }
         });
     }
     wref.add_controller(outside);
@@ -84,7 +100,10 @@ pub fn build(st: &Arc<ShellState>, app: &gtk::Application) {
 /// Re-render contents (open + visible ticks + store mutations).
 pub fn refresh() {
     HOLD.with(|h| {
-        let holder = h.borrow_mut().as_mut().map(|hold| (hold.holder.clone(), hold.st.clone()));
+        let holder = h
+            .borrow_mut()
+            .as_mut()
+            .map(|hold| (hold.holder.clone(), hold.st.clone()));
         let Some((holder, st)) = holder else { return };
         render_into(&holder, &st);
     });
@@ -130,8 +149,19 @@ fn render_into(holder: &gtk::Box, st: &Arc<ShellState>) {
 
 fn month_name(m: u32) -> &'static str {
     const MONTHS: [&str; 13] = [
-        "Unknown", "January", "February", "March", "April", "May", "June",
-        "July", "August", "September", "October", "November", "December",
+        "Unknown",
+        "January",
+        "February",
+        "March",
+        "April",
+        "May",
+        "June",
+        "July",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December",
     ];
     MONTHS[m.min(12) as usize]
 }
@@ -149,9 +179,15 @@ fn calendar_card() -> gtk::Box {
     let head = format!("{} {}", month_name(now.month()).to_uppercase(), now.year());
     card.append(&ndot_label(&head, "ndot-sm"));
 
-    let grid = gtk::Grid::builder().column_spacing(12).row_spacing(6).build();
+    let grid = gtk::Grid::builder()
+        .column_spacing(12)
+        .row_spacing(6)
+        .build();
 
-    for (i, d) in ["MO","TU","WE","TH","FR","SA","SU"].iter().enumerate() {
+    for (i, d) in ["MO", "TU", "WE", "TH", "FR", "SA", "SU"]
+        .iter()
+        .enumerate()
+    {
         let l = ui_label(d, "ndot-xs dim");
         l.set_halign(gtk::Align::Fill);
         l.set_hexpand(true);
@@ -159,14 +195,19 @@ fn calendar_card() -> gtk::Box {
         grid.attach(&l, i as i32, 0, 1, 1);
     }
 
-    let first = chrono::NaiveDate::from_ymd_opt(now.year(), now.month(), 1).unwrap_or(now.date_naive());
+    let first =
+        chrono::NaiveDate::from_ymd_opt(now.year(), now.month(), 1).unwrap_or(now.date_naive());
     let offset = first.weekday().num_days_from_monday() as i32;
     let days = days_in_month(now.year(), now.month());
     for day in 1..=days {
         let idx = offset + day as i32 - 1;
         let col = idx % 7;
         let row = idx / 7 + 1;
-        let cls = if day == now.day() { "cal-day today" } else { "cal-day" };
+        let cls = if day == now.day() {
+            "cal-day today"
+        } else {
+            "cal-day"
+        };
         let cell = ui_label(&day.to_string(), cls);
         cell.set_hexpand(true);
         cell.set_halign(gtk::Align::Fill);
@@ -181,9 +222,15 @@ fn calendar_card() -> gtk::Box {
 fn days_in_month(y: i32, m: u32) -> u32 {
     let leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
     match m {
-        1|3|5|7|8|10|12 => 31,
-        4|6|9|11 => 30,
-        2 => if leap { 29 } else { 28 },
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 => {
+            if leap {
+                29
+            } else {
+                28
+            }
+        }
         _ => 30,
     }
 }
@@ -199,7 +246,10 @@ fn media_card() -> gtk::Box {
 
     card.append(&ndot_label("MEDIA", "ndot-xs"));
 
-    let snap = glyph_system::events::snap_cache().read().map(|s| s.clone()).unwrap_or_default();
+    let snap = glyph_system::events::snap_cache()
+        .read()
+        .map(|s| s.clone())
+        .unwrap_or_default();
     let m = snap.media;
     if !m.available {
         card.append(&ui_label("Nothing is playing.", "body dim"));
@@ -222,7 +272,11 @@ fn media_card() -> gtk::Box {
         .halign(gtk::Align::Center)
         .build();
     bar.append(&transport("⏮", "Previous", "previous"));
-    bar.append(&transport(if m.playing { "⏸" } else { "▶" }, "Play / Pause", if m.playing { "pause" } else { "play" }));
+    bar.append(&transport(
+        if m.playing { "⏸" } else { "▶" },
+        "Play / Pause",
+        if m.playing { "pause" } else { "play" },
+    ));
     bar.append(&transport("⏭", "Next", "next"));
     // Push the transport toward the bottom of the card.
     let filler = gtk::Box::new(gtk::Orientation::Vertical, 0);
@@ -240,7 +294,9 @@ fn transport(label: &str, tooltip: &str, cmd: &'static str) -> gtk::Button {
         .build();
     b.connect_clicked(move |_| {
         // Subprocess fire-and-forget on a worker thread (UI stays smooth).
-        std::thread::spawn(move || { let _ = glyph_system::media::media_cmd(cmd); });
+        std::thread::spawn(move || {
+            let _ = glyph_system::media::media_cmd(cmd);
+        });
         glib::timeout_add_local(std::time::Duration::from_millis(500), || {
             refresh();
             glib::ControlFlow::Break
@@ -264,7 +320,15 @@ fn notif_card(st: &Arc<ShellState>) -> gtk::Box {
 
     card.append(&ndot_label("NOTIFICATIONS", "ndot-xs"));
 
-    let list: Vec<Notif> = st.notifs.lock().unwrap().iter().rev().take(4).cloned().collect();
+    let list: Vec<Notif> = st
+        .notifs
+        .lock()
+        .unwrap()
+        .iter()
+        .rev()
+        .take(4)
+        .cloned()
+        .collect();
     if list.is_empty() {
         card.append(&ui_label("No notifications.", "small dim"));
     } else {

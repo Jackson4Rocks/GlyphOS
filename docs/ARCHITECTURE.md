@@ -39,7 +39,7 @@ that is the deliberate rule — modularity over disguise.
 One stylesheet function renders the *entire* shell CSS from tokens:
 
 - `appearance`: dark / light / auto (auto resolves by time of day)
-- `accent`: signature `#D71920` used sparingly
+- `accent`: signature `#D71921` used sparingly
 - `glass`: frosted / reduced / opaque (accessibility + weak-GPU fallback)
 - `glass_opacity` (0..100), `blur_quality` (0..100)
 - typography: display font (Dot matrix; user-supplied NDot supported via
@@ -58,6 +58,42 @@ large shells vs popovers get different defaults. Blur execution belongs to
 the compositor backend (`hyprland` has blur; when `glyphwm` lands, its own
 blur pipeline is wired). CSS `backdrop-filter` stays per-material so
 `reduced` / `opaque` modes degrade gracefully by construction.
+
+### Layout pass (`ui/layout.rs`)
+
+Every layer surface registers once. `layout::apply(&Config)` runs at startup
+and after `glyphctl reload-theme`, and is the single owner of:
+
+- panel edge (`top` / `bottom`), margin and dock clearance;
+- command bar / quick flyout offsets relative to the panel;
+- floating-widget corner and panel avoidance.
+
+This keeps `glyphos.toml` authoritative without restarting the shell. Panel
+composition switches and dock geometry still require a restart (honest
+limitation).
+
+### Floating widget engine (`ui/widgets.rs`)
+
+A bottom layer-shell surface pinned to `[widgets] position`, above the
+wallpaper and below application windows. Two cards are implemented:
+
+- **dot clock** — chrono local time, uppercase date, red seconds, 24-dot hour
+  meter;
+- **system monitor** — CPU delta from `/proc/stat`, memory from
+  `/proc/meminfo`, load from `/proc/loadavg`, battery from the shared snapshot,
+  rendered as 14-segment dot meters. The last lit dot turns red above 85%.
+
+`glyph_system::sysmon::Monitor` owns the previous CPU counters; parsing is
+unit-tested with synthetic `/proc` text. Widget rebuilds drop weak references
+so old timers stop.
+
+### Asset pipeline (`tools/glyph_assets/`)
+
+Deterministic, stdlib-only Python generator for the 24×24 icon library in
+white / black / accent variants, brand marks, a 5×7 dot-matrix specimen,
+contact sheet, manifest and grid wallpapers. `scripts/gen-assets.sh`
+regenerates; `--check` fails CI on stale or malformed assets. See
+[ASSETS.md](ASSETS.md).
 
 ## 3. IPC bus
 
@@ -80,6 +116,14 @@ A `glyph-notifd` thread inside glyph-shell serves
   the notify surface renders the latest entries and auto-hides.
 - UI-side closes are echoed back through a dedicated bridge channel as the
   D-Bus `NotificationClosed(id, reason)` signal (spec reason codes).
+
+## 3.1 Safe nested session
+
+`scripts/nested/run-nested.sh` builds a disposable wlroots session with
+redirected `HOME`/`XDG_*`, a private D-Bus bus and a child compositor. Modes:
+`headless` (default, screenshots with `grim`), `x11` (Xephyr, interactive),
+`wayland` (nested inside the current session, experimental). Nothing writes to
+the host config, font cache or notification bus. See [TESTING.md](TESTING.md).
 
 ## 4. Process model & failure policy
 

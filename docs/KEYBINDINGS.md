@@ -25,11 +25,12 @@ config; the same commands work with any compositor that can spawn commands.
 Today's working subset via glyphctl:
 
 ```sh
-glyphctl command      # Super+Space
-glyphctl control      # quick settings
-glyphctl notify       # notifications
-glyphctl workspace N  # Super+N behavior
-glyphctl launch kitty # app launching
+glyphctl command       # Super+Space
+glyphctl control       # quick settings
+glyphctl notify        # notifications
+glyphctl workspace N   # Super+N behavior
+glyphctl launch kitty  # app launching
+glyphctl reload-theme  # Super+R in the dev config
 ```
 
 Full window-management bindings arrive with glyphwm (phase 3); they will be

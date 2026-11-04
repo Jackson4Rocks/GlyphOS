@@ -13,3 +13,4 @@ pub mod events;
 pub mod media;
 pub mod network;
 pub mod pulse;
+pub mod sysmon;

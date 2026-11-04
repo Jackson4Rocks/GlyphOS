@@ -1,0 +1,156 @@
+{
+  "branding": {
+    "dotmatrix": "icons/branding/glyph-dotmatrix.svg",
+    "mark": "icons/branding/glyph-mark.svg",
+    "preview": "icons/preview.svg",
+    "wordmark": "icons/branding/glyph-wordmark.svg"
+  },
+  "generated_by": "tools/glyph_assets/generate.py",
+  "icons": {
+    "battery": {
+      "accent": "icons/ui/accent/battery.svg",
+      "black": "icons/ui/black/battery.svg",
+      "white": "icons/ui/white/battery.svg"
+    },
+    "battery-charging": {
+      "accent": "icons/ui/accent/battery-charging.svg",
+      "black": "icons/ui/black/battery-charging.svg",
+      "white": "icons/ui/white/battery-charging.svg"
+    },
+    "bluetooth": {
+      "accent": "icons/ui/accent/bluetooth.svg",
+      "black": "icons/ui/black/bluetooth.svg",
+      "white": "icons/ui/white/bluetooth.svg"
+    },
+    "bluetooth-off": {
+      "accent": "icons/ui/accent/bluetooth-off.svg",
+      "black": "icons/ui/black/bluetooth-off.svg",
+      "white": "icons/ui/white/bluetooth-off.svg"
+    },
+    "brightness": {
+      "accent": "icons/ui/accent/brightness.svg",
+      "black": "icons/ui/black/brightness.svg",
+      "white": "icons/ui/white/brightness.svg"
+    },
+    "check": {
+      "accent": "icons/ui/accent/check.svg",
+      "black": "icons/ui/black/check.svg",
+      "white": "icons/ui/white/check.svg"
+    },
+    "chevron-down": {
+      "accent": "icons/ui/accent/chevron-down.svg",
+      "black": "icons/ui/black/chevron-down.svg",
+      "white": "icons/ui/white/chevron-down.svg"
+    },
+    "chevron-right": {
+      "accent": "icons/ui/accent/chevron-right.svg",
+      "black": "icons/ui/black/chevron-right.svg",
+      "white": "icons/ui/white/chevron-right.svg"
+    },
+    "chevron-up": {
+      "accent": "icons/ui/accent/chevron-up.svg",
+      "black": "icons/ui/black/chevron-up.svg",
+      "white": "icons/ui/white/chevron-up.svg"
+    },
+    "close": {
+      "accent": "icons/ui/accent/close.svg",
+      "black": "icons/ui/black/close.svg",
+      "white": "icons/ui/white/close.svg"
+    },
+    "files": {
+      "accent": "icons/ui/accent/files.svg",
+      "black": "icons/ui/black/files.svg",
+      "white": "icons/ui/white/files.svg"
+    },
+    "grid": {
+      "accent": "icons/ui/accent/grid.svg",
+      "black": "icons/ui/black/grid.svg",
+      "white": "icons/ui/white/grid.svg"
+    },
+    "launcher": {
+      "accent": "icons/ui/accent/launcher.svg",
+      "black": "icons/ui/black/launcher.svg",
+      "white": "icons/ui/white/launcher.svg"
+    },
+    "monitor": {
+      "accent": "icons/ui/accent/monitor.svg",
+      "black": "icons/ui/black/monitor.svg",
+      "white": "icons/ui/white/monitor.svg"
+    },
+    "notifications": {
+      "accent": "icons/ui/accent/notifications.svg",
+      "black": "icons/ui/black/notifications.svg",
+      "white": "icons/ui/white/notifications.svg"
+    },
+    "power": {
+      "accent": "icons/ui/accent/power.svg",
+      "black": "icons/ui/black/power.svg",
+      "white": "icons/ui/white/power.svg"
+    },
+    "search": {
+      "accent": "icons/ui/accent/search.svg",
+      "black": "icons/ui/black/search.svg",
+      "white": "icons/ui/white/search.svg"
+    },
+    "settings": {
+      "accent": "icons/ui/accent/settings.svg",
+      "black": "icons/ui/black/settings.svg",
+      "white": "icons/ui/white/settings.svg"
+    },
+    "store": {
+      "accent": "icons/ui/accent/store.svg",
+      "black": "icons/ui/black/store.svg",
+      "white": "icons/ui/white/store.svg"
+    },
+    "terminal": {
+      "accent": "icons/ui/accent/terminal.svg",
+      "black": "icons/ui/black/terminal.svg",
+      "white": "icons/ui/white/terminal.svg"
+    },
+    "trash": {
+      "accent": "icons/ui/accent/trash.svg",
+      "black": "icons/ui/black/trash.svg",
+      "white": "icons/ui/white/trash.svg"
+    },
+    "volume": {
+      "accent": "icons/ui/accent/volume.svg",
+      "black": "icons/ui/black/volume.svg",
+      "white": "icons/ui/white/volume.svg"
+    },
+    "volume-muted": {
+      "accent": "icons/ui/accent/volume-muted.svg",
+      "black": "icons/ui/black/volume-muted.svg",
+      "white": "icons/ui/white/volume-muted.svg"
+    },
+    "wifi": {
+      "accent": "icons/ui/accent/wifi.svg",
+      "black": "icons/ui/black/wifi.svg",
+      "white": "icons/ui/white/wifi.svg"
+    },
+    "wifi-off": {
+      "accent": "icons/ui/accent/wifi-off.svg",
+      "black": "icons/ui/black/wifi-off.svg",
+      "white": "icons/ui/white/wifi-off.svg"
+    }
+  },
+  "palette": {
+    "dark": {
+      "accent": "#D71921",
+      "bg_root": "#000000",
+      "ink": "#FFFFFF",
+      "ink_dim": "#ADADAD",
+      "surface": "#000000",
+      "surface_elevated": "#121212",
+      "surface_raised": "#1F1F1F"
+    },
+    "light": {
+      "accent": "#D71921",
+      "bg_root": "#FAFAF8",
+      "ink": "#101010",
+      "ink_dim": "#5C5C5C",
+      "surface": "#FFFFFF",
+      "surface_elevated": "#FFFFFF",
+      "surface_raised": "#F2F2EF"
+    }
+  }
+}

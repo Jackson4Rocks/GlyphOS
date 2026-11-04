@@ -15,8 +15,8 @@ mod ui;
 
 use glyph_core::{ipc, Paths};
 use gtk::prelude::*;
-use std::sync::Arc;
 use state::{ShellSignal, ShellState};
+use std::sync::Arc;
 
 fn main() {
     // Single instance: if a shell answers on the IPC socket, do not start.
@@ -28,7 +28,11 @@ fn main() {
     }
 
     gtk::init().expect("glyph-shell requires a usable display connection");
-    println!("glyph-shell v{} · session {}", glyph_core::VERSION, std::env::var("WAYLAND_DISPLAY").unwrap_or_default());
+    println!(
+        "glyph-shell v{} · session {}",
+        glyph_core::VERSION,
+        std::env::var("WAYLAND_DISPLAY").unwrap_or_default()
+    );
 
     let config = glyph_core::Config::load_or_default(&paths);
     install_fonts(&paths);
@@ -69,6 +73,13 @@ fn main() {
         ui::control::build(&st, app);
         ui::notify::build(&st, app);
         ui::quick::build(&st, app);
+        ui::widgets::build(&st, app);
+
+        // One layout pass after every surface exists: honors panel position,
+        // popover offsets, dock clearance and widget corner live from config.
+        if let Ok(cfg) = config.read() {
+            ui::layout::apply(&cfg);
+        }
 
         // Background pollers: real system + compositor state (never on UI thread).
         glyph_system::events::start_polling();
@@ -123,12 +134,17 @@ fn install_fonts(paths: &Paths) {
 }
 
 fn dirs_home() -> std::path::PathBuf {
-    std::env::var_os("HOME").map(std::path::PathBuf::from).unwrap_or_else(|| std::path::PathBuf::from("/tmp"))
+    std::env::var_os("HOME")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::path::PathBuf::from("/tmp"))
 }
 
 fn lazily_refresh_font_cache() {
     std::thread::spawn(|| {
-        std::process::Command::new("fc-cache").args(["-f", "/home/leon/.local/share/fonts/glyphos"]).output().ok();
+        std::process::Command::new("fc-cache")
+            .args(["-f", "/home/leon/.local/share/fonts/glyphos"])
+            .output()
+            .ok();
     });
 }
 
@@ -136,7 +152,10 @@ fn lazily_refresh_font_cache() {
 /// app read this exact stylesheet from glyph-core.
 fn install_css(config: &glyph_core::Config) {
     let css = glyph_core::tokens::stylesheet(&config.theme);
-    println!("glyph-shell: stylesheet → {}", css.lines().next().unwrap_or(""));
+    println!(
+        "glyph-shell: stylesheet → {}",
+        css.lines().next().unwrap_or("")
+    );
     let provider = gtk::CssProvider::new();
     provider.load_from_string(&css);
     gtk::style_context_add_provider_for_display(
@@ -145,4 +164,3 @@ fn install_css(config: &glyph_core::Config) {
         gtk::STYLE_PROVIDER_PRIORITY_USER,
     );
 }
-

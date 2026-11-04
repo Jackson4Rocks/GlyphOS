@@ -16,28 +16,45 @@ brightness, workspaces, windows) comes from real system state.
 |---|---|---|
 | `glyph-shell` (panel, dock, command, control center, notifications) | **running & verified** | GTK4 + gtk4-layer-shell (wlr-layer-shell) |
 | Glyph Control Center | **running & verified** | NetworkManager, BlueZ, PipeWire/WirePlumber, backlight sysfs |
-| Glyph Command (Super+Space) | **running** | desktop-entry registry + compositor IPC |
+| Glyph Command (Super+Space) | **running** | cached desktop-entry registry + compositor IPC |
 | Workspace indicators / switching | **running** | compositor adapter (hyprctl JSON today, glyphwm tomorrow) |
 | IPC bus + `glyphctl` CLI | **working** | Unix socket, JSON lines |
 | Design tokens → live CSS | **working** | `glyph-core` (dark/light, glass levels, live reload) |
+| Floating widget engine | **working** | dot clock + real `/proc` CPU/memory dot meters |
+| Panel top/bottom + live layout | **working** | `ui/layout.rs`, reload-theme re-anchors surfaces |
+| SVG asset pipeline | **working** | stdlib Python → 83 deterministic assets |
 | Doto (dot-matrix) font pipeline | **working** | OFL font auto-installed to `~/.local/share/fonts` |
 | persistent config `glyphos.toml` | **working** | `~/.config/glyphos/glyphos.toml` |
+| nested headless test harness | **working** | labwc/sway + grim, isolated HOME/XDG/D-Bus |
 | glyphwm (custom Smithay compositor) | **planned — phase 2/3** | see `compositor/` |
 | live ISO / installer | **planned — phase 7** | see `dist/` |
 
 ## Quick start (development)
 
 ```sh
-scripts/dev-run.sh            # builds + launches the shell on the current Wayland session
+scripts/gen-assets.sh         # rebuild the SVG icon/brand/wallpaper set
+scripts/build.sh              # assets + cargo build
+scripts/check.sh              # assets, unit tests, workspace compile
+
+scripts/nested/run-nested.sh  # SAFE: headless wlroots + screenshot
+scripts/nested/run-nested.sh x11   # SAFE: interactive Xephyr session
+
+scripts/dev-run.sh            # developer only: shell on the current session
 glyphctl ping                 # wants the socket: /run/user/<uid>/glyphos/shell.sock
 glyphctl command              # toggle Glyph Command bar
 glyphctl control              # toggle Control Center
 glyphctl workspace 3          # jump to workspace 3 (compositor adapter)
 glyphctl launch kitty         # desktop-entry aware launch
+glyphctl reload-theme         # re-read glyphos.toml + re-anchor surfaces
 ```
 
 Requires: Rust, GTK4, gtk4-layer-shell (built locally into `~/.local` by
-`scripts/setup-gtk4-layer-shell.sh` when pacman cannot be used).
+`scripts/setup-gtk4-layer-shell.sh` when pacman cannot be used). Safe test
+dependencies: `labwc` or `sway`, `grim`, `wayland-utils`, `dbus`.
+
+Start with **[docs/BLUEPRINT.md](docs/BLUEPRINT.md)** for the design and
+architecture, **[docs/TESTING.md](docs/TESTING.md)** for the nested harness,
+and **[docs/BUILD.md](docs/BUILD.md)** for distro package lists.
 
 ## Repository layout
 
@@ -48,8 +65,10 @@ crates/
   glyph-shell/    the desktop shell (panel, dock, command bar, control center)
   glyphctl/       CLI client for the shell IPC bus
 compositor/       glyphwm — the custom Wayland compositor (Smithay), phase 2+
-assets/           fonts (Doto, Space Mono), wallpapers, icon sources
-docs/             architecture, roadmap, keybindings, limitations
+assets/           fonts, generated SVG icons (3 variants), wallpapers
+tools/            deterministic Python asset generator + tests
+scripts/          build, check, asset generation, nested test harness
+docs/             blueprint, architecture, testing, build, config, roadmap
 dist/             packaging, ISO tooling, session .desktop registration
 ```
 
