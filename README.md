@@ -2,6 +2,8 @@
 
 > I wanted to make an OS with an actual shell and stuff to make it feel like Nothing asthetic, but my skills arent up for that so im abandoning this. Source is free for anyone who wants it for any reason..
 
+# DEPRECATED (again yes i know) - NidhryxOS (the new era)
+
 GlyphOS is a real Linux desktop OS with its own integrated shell, compositor
 adapter architecture, command bar, control center, and design-token theme
 engine. It is not a theme, not a mockup, and not a web page that pretends to
